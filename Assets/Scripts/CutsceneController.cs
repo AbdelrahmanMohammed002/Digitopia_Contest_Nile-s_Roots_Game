@@ -1,61 +1,164 @@
-﻿using TMPro;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 
-
 public class CutsceneController : MonoBehaviour
 {
-    public GameObject[] panels;
-    public TextMeshProUGUI dialogueText;
-    public string[] dialogueLines;
-    public Button nextButton;
+    [System.Serializable]
+    public class PanelDialogue
+    {
+        public GameObject panel;          // Your styled panel (image, borders, etc.)
+        [TextArea] public string[] lines; // Multiple lines to show on this panel
+        public float typingSpeed = 0.05f; // Typing speed for this panel's lines
+    }
 
-    int index = 0;
+    [Header("Cutscene Setup")]
+    public PanelDialogue[] cutscene;
+    public Button nextButton;
+    public DialoguePlayer dialoguePlayer;
+
+    private int panelIndex = 0;
+    private int lineIndex = 0;
+    private int count = 0;
+    private int countd = 0;
+    private int counta = 0;
 
     void Start()
     {
-        // Hide all panels, show first
-        for (int i = 0; i < panels.Length; i++) panels[i].SetActive(false);
-        Show(index);
+        if (cutscene == null || cutscene.Length == 0)
+        {
+            Debug.LogError("CutsceneController: 'cutscene' is empty.");
+            EndCutscene();
+            return;
+        }
+        if (dialoguePlayer == null)
+        {
+            Debug.LogError("CutsceneController: 'dialoguePlayer' reference is missing.");
+            return;
+        }
 
+        if (nextButton != null) nextButton.onClick.AddListener(Next);
+
+        // Hide all panels at start
+        for (int i = 0; i < cutscene.Length; i++)
+        {
+            if (cutscene[i].panel != null) cutscene[i].panel.SetActive(false);
+        }
+
+        ShowCurrent();
     }
 
     void Update()
     {
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             Next();
+        }
+        else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            Next();
+        }
+        else if ((Keyboard.current != null && Keyboard.current.dKey.wasPressedThisFrame && countd ==0) ||
+                 (Keyboard.current != null && Keyboard.current.rightArrowKey.wasPressedThisFrame && countd==0))
+        {
+            countd++;
+            Next();
+        }
+        else if ((Keyboard.current != null && Keyboard.current.wKey.wasPressedThisFrame && counta == 0) ||
+                 (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame && counta == 0))
+        {
+             
+            if (count != 3)
+            {
+                count++;
+                
+            }
+            else
+            {
+                Next();
+                counta++;
+                count = 0;
+            }
+            
         }
     }
 
     public void Skip()
     {
-        SceneManager.LoadScene("Level1Scene");
+        EndCutscene();
     }
 
-
-
-    void Show(int i)
+    void ShowCurrent()
     {
-        for (int j = 0; j < panels.Length; j++) panels[j].SetActive(j == i);
-        string rawLine = dialogueLines[i];
-        dialogueText.text = ArabicHelper.Shape(rawLine);
+        if (panelIndex < 0 || panelIndex >= cutscene.Length)
+        {
+            EndCutscene();
+            return;
+        }
 
+        var current = cutscene[panelIndex];
+
+        // Activate only the current panel
+        for (int j = 0; j < cutscene.Length; j++)
+        {
+            bool active = (j == panelIndex);
+            if (cutscene[j].panel != null) cutscene[j].panel.SetActive(active);
+        }
+
+        // If no lines, show panel art but hide dialogue box
+        if (current.lines == null || current.lines.Length == 0)
+        {
+            dialoguePlayer.HideDialogueBox();
+            return;
+        }
+
+        // Otherwise, show dialogue box and type text
+        if (lineIndex < 0 || lineIndex >= current.lines.Length)
+        {
+            panelIndex++;
+            lineIndex = 0;
+            ShowCurrent();
+            return;
+        }
+
+        string rawLine = current.lines[lineIndex];
+        string shaped = ArabicHelper.Shape(rawLine);
+        dialoguePlayer.ShowDialogueBox();
+        dialoguePlayer.PlayLine(shaped, current.typingSpeed);
     }
 
     void Next()
     {
-        index++;
-        if (index < panels.Length)
+        // First check if DialoguePlayer is mid‑typing
+        if (dialoguePlayer.TryCompleteLine())
+            return;
+
+        lineIndex++;
+
+        if (panelIndex < cutscene.Length && lineIndex < cutscene[panelIndex].lines.Length)
         {
-            Show(index);
+            ShowCurrent();
+            return;
+        }
+
+        panelIndex++;
+        lineIndex = 0;
+
+        if (panelIndex < cutscene.Length)
+        {
+            ShowCurrent();
         }
         else
         {
-            // End of cutscene → load Level 1
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Level1Scene");
+            EndCutscene();
         }
+    }
+
+    void EndCutscene()
+    {
+        countd = 0;
+        counta=0;
+        SceneManager.LoadScene("Level1Scene");
     }
 }

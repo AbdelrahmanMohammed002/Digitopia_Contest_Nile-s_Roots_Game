@@ -1,6 +1,8 @@
-using UnityEngine;
+﻿using ArabicSupport;
 using TMPro;
-using ArabicSupport;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static UnityEngine.Rendering.ProbeAdjustmentVolume;
 
 
 
@@ -11,17 +13,23 @@ public class ItemUIManager : MonoBehaviour
 
     public TextMeshProUGUI promptText;
     public TextMeshProUGUI descriptionText;
+    public DialoguePlayer dialoguePlayer;
+
+    public float typingSpeed = 0.2f;
 
     void Awake()
     {
         Instance = this;
         HidePrompt();
-        HideDescription();
+       HideDescription();
     }
 
     public void ShowPrompt(string message)
     {
-        promptText.text = message;
+        string rawPrompt = "اضغط E للفحص";
+        string fixedPrompt = ArabicFixer.Fix(rawPrompt, true, true);
+        promptText.text = fixedPrompt;
+
         promptText.gameObject.SetActive(true);
     }
 
@@ -30,17 +38,38 @@ public class ItemUIManager : MonoBehaviour
         promptText.gameObject.SetActive(false);
     }
 
+    private bool waitingForChoice = false;
+
     public void ShowDescription(string message)
     {
         string fixedText = ArabicFixer.Fix(message, true, true);
-        descriptionText.text = fixedText + "\n\n[E] Accept   [Q] Cancel";
+        dialoguePlayer.ShowDialogueBox();
+        dialoguePlayer.PlayLine(fixedText, typingSpeed);
 
-        descriptionText.gameObject.SetActive(true);
+        waitingForChoice = true;
     }
+
+    void Update()
+    {
+        if (waitingForChoice && (Keyboard.current.spaceKey.wasPressedThisFrame || Mouse.current.leftButton.wasPressedThisFrame))
+        {
+            waitingForChoice = false;
+
+            string ePrompt = "E ايوة";
+            string qPrompt = "Q سبنى افكر تانى";
+            string choiceText = ArabicFixer.Fix(ePrompt, true, true) + "   " + ArabicFixer.Fix(qPrompt, true, true);
+
+            dialoguePlayer.PlayLine(choiceText, typingSpeed);
+        }
+    }
+
+
+
 
     public void HideDescription()
     {
-        descriptionText.gameObject.SetActive(false);
+      // descriptionText.gameObject.SetActive(false);
+        dialoguePlayer.HideDialogueBox();
     }
 }
 

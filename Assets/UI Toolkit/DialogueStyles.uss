@@ -1,0 +1,44 @@
+﻿/* Dialogue Panel */
+#dialoguePanel {
+
+    transition-property: opacity;
+    transition-duration: 0.8s;
+    transition-timing-function: ease-in-out;
+    opacity: 0; /* start hidden */
+   /* 
+   width: 80%;
+    max-width: 900px;
+    height: auto;
+    padding: 20px;
+    background-color: #3b2a1a; /* deep dark brown */
+   /* border-radius: 12px;
+    border: 3px solid #2a1c10; /* slightly darker border for depth */
+
+  /*  /* Center horizontally at bottom */
+  /*  margin-left: auto;
+    margin-right: auto;
+    margin-top: auto;
+    margin-bottom: 40px;
+
+    /* Flexbox centering */
+  /*  align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    */
+}
+
+/* Dialogue Text */
+#dialogueText {
+  /*  color: #f5e6d3; /* parchment‑like light beige text */
+  /*  font-size: 36px;
+    unity-font-definition: url("Cairo-SemiBold.ttf");*/
+    -unity-text-outline-color: black;
+    -unity-text-outline-width: 0.3;
+
+    /* Arabic right-to-left */
+    -unity-text-align: upper-right;
+    direction: rtl;
+    white-space: normal;
+
+    padding: 10px;
+}
